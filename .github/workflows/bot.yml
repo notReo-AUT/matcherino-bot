@@ -1,0 +1,29 @@
+name: Matcherino Bot
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: matcherino-bot
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for new events and post them
+        shell: pwsh
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: ./matcherino-bot.ps1
+      - name: Remember posted events
+        if: always()
+        run: |
+          git add gepostet.txt
+          git diff --cached --quiet && exit 0
+          git config user.name "matcherino-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update posted events"
+          git push
